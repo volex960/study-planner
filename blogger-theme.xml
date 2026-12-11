@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:version='2' class='v2' dir='rtl' lang='ar' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+<meta charset='utf-8'/>
+<meta content='width=device-width,initial-scale=1' name='viewport'/>
+<title>مخطّط المذاكرة — VIZORA</title>
+<b:skin><![CDATA[]]></b:skin>
+<style>/*<![CDATA[*/
+
+:root{--bg:#f6f7fb;--card:#fff;--ink:#16202a;--muted:#5b6b7a;--accent:#1f7a5c;--line:#e3e8ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:4px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 110px 110px 90px;gap:10px;align-items:end;margin-bottom:10px}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 16px;background:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:#eef2f6;color:var(--ink)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);font-size:.95rem}
+th{color:var(--muted);font-weight:600;font-size:.85rem}
+.plan-day{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.plan-day h3{margin:0 0 6px;font-size:1rem;color:var(--accent)}
+.plan-day ul{margin:0;padding-inline-start:18px}
+.slot{display:inline-block;background:#eef7f2;border-radius:6px;padding:1px 7px;margin-inline-end:6px;font-size:.85rem;color:#1f5a45}
+.empty{color:var(--muted);font-size:.95rem}
+@media(max-width:600px){.row{grid-template-columns:1fr 1fr}}
+
+.ad-slot{display:none}.ad-slot.on{display:block;max-width:420px;margin:14px auto;min-height:60px;text-align:center;overflow:hidden}
+.preview-note{background:#fff7e6;border:1px solid #f0d9a8;color:#7a5310;border-radius:10px;padding:10px 14px;font-size:.9rem;margin:12px 0}
+/*]]>*/</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>مخطّط المذاكرة</h1>
+  <p class="sub">اكتب موادك وساعاتك المتاحة، والتطبيق يعمل لك جدول أسبوع كامل.</p>
+</header>
+<div class="ad-slot" data-slot="top"></div>
+
+<main>
+
+<div class="wrap">
+  <h1>مخطّط المذاكرة</h1>
+  <p class="sub">اكتب موادك وعدد الساعات المتاح يوميًا، والتطبيق يوزّع لك جدول أسبوع كامل بالعدل.</p>
+
+  <div class="card">
+    <div class="row">
+      <div><label for="name">المادة</label><input id="name" placeholder="مثال: رياضيات"/></div>
+      <div><label for="hours">ساعات</label><input id="hours" type="number" min="0.5" step="0.5" value="3"/></div>
+      <div><label for="weight">أهمية</label><select id="weight"><option value="1">عادي</option><option value="1.5">مهم</option><option value="2">امتحان قريب</option></select></div>
+      <div><button id="add">إضافة</button></div>
+    </div>
+    <div class="row" style="grid-template-columns:1fr 1fr">
+      <div><label for="daily">ساعات المذاكرة في اليوم</label><input id="daily" type="number" min="1" step="0.5" value="4"/></div>
+      <div><label for="days">عدد الأيام</label><input id="days" type="number" min="1" max="14" value="5"/></div>
+    </div>
+    <table><thead><tr><th>المادة</th><th>الساعات</th><th>الأهمية</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    <p id="hint" class="empty">لسه مفيش مواد. ضيف مادة الأول.</p>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button id="build">اعمل الجدول</button>
+      <button id="clear" class="ghost">مسح الكل</button>
+    </div>
+  </div>
+
+  <div id="plan"></div>
+  
+</div>
+
+
+
+</main>
+<div class="ad-slot" data-slot="bottom"></div>
+<footer>
+  <p>من <b>VIZORA</b> — الكود الكامل على GitHub: <a href='https://github.com/volex960/study-planner'>https://github.com/volex960/study-planner</a></p>
+  <p>محتاج موقع أو بوت أو فيديو لمشروعك؟ كلّم VIZORA — volex131@gmail.com</p>
+</footer>
+</div>
+<script>/*<![CDATA[*/
+// مخطّط المذاكرة — منطق التوزيع
+function buildPlan(subjects, dailyHours, days) {
+  if (!subjects.length || dailyHours <= 0 || days <= 0) return [];
+  var totalWeight = subjects.reduce(function (s, x) { return s + x.hours * x.weight; }, 0);
+  var budget = dailyHours * days;
+  var sessions = [];
+  subjects.forEach(function (s) {
+    var target = totalWeight > 0 ? (s.hours * s.weight / totalWeight) * budget : 0;
+    sessions.push({ name: s.name, left: Math.round(target * 2) / 2 });
+  });
+  var plan = [];
+  for (var d = 0; d < days; d++) plan.push({ day: d + 1, items: [], used: 0 });
+  // round robin: put the biggest remaining need into the emptiest day
+  var guard = 0;
+  while (guard++ < 500) {
+    var open = sessions.filter(function (s) { return s.left > 0; });
+    if (!open.length) break;
+    open.sort(function (a, b) { return b.left - a.left; });
+    plan.sort(function (a, b) { return a.used - b.used; });
+    var day = plan[0];
+    var s = open[0];
+    var chunk = Math.min(1, s.left, Math.max(0.5, dailyHours - day.used));
+    if (chunk <= 0) break;
+    day.items.push({ name: s.name, hours: chunk });
+    day.used = Math.round((day.used + chunk) * 10) / 10;
+    s.left = Math.round((s.left - chunk) * 10) / 10;
+    if (day.used >= dailyHours) day.used = dailyHours;
+    if (plan.every(function (p) { return p.used >= dailyHours; })) break;
+  }
+  return plan.filter(function (p) { return p.items.length; });
+}
+if (typeof module !== 'undefined') module.exports = { buildPlan: buildPlan };
+
+(function () {
+  var KEY = 'vz_study_planner_v1';
+  var state = { subjects: [], daily: 4, days: 5 };
+  try { var raw = localStorage.getItem(KEY); if (raw) state = JSON.parse(raw); } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function renderList() {
+    var tb = $('list'); tb.innerHTML = '';
+    state.subjects.forEach(function (s, i) {
+      var tr = document.createElement('tr');
+      var w = s.weight === 2 ? 'امتحان قريب' : (s.weight === 1.5 ? 'مهم' : 'عادي');
+      tr.innerHTML = '<td></td><td>' + s.hours + '</td><td>' + w + '</td><td><button class="ghost" data-i="' + i + '">حذف</button></td>';
+      tr.children[0].textContent = s.name;
+      tr.querySelector('button').onclick = function () { state.subjects.splice(i, 1); save(); renderList(); };
+      tb.appendChild(tr);
+    });
+    $('hint').textContent = state.subjects.length ? '' : 'لسه مفيش مواد. ضيف مادة الأول.';
+  }
+  function renderPlan() {
+    var plan = buildPlan(state.subjects, state.daily, state.days);
+    var box = $('plan'); box.innerHTML = '';
+    if (!plan.length) return;
+    plan.forEach(function (d) {
+      var merged = {};
+      d.items.forEach(function (it) { merged[it.name] = (merged[it.name] || 0) + it.hours; });
+      var div = document.createElement('div'); div.className = 'plan-day';
+      var h = document.createElement('h3'); h.textContent = 'اليوم ' + d.day + ' — ' + d.used + ' ساعة';
+      var ul = document.createElement('ul');
+      Object.keys(merged).forEach(function (n) {
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="slot">' + merged[n] + ' ساعة</span>';
+        li.appendChild(document.createTextNode(n));
+        ul.appendChild(li);
+      });
+      div.appendChild(h); div.appendChild(ul); box.appendChild(div);
+    });
+  }
+  $('add').onclick = function () {
+    var name = $('name').value.trim();
+    var hours = parseFloat($('hours').value);
+    var weight = parseFloat($('weight').value);
+    if (!name || !(hours > 0)) { $('name').focus(); return; }
+    state.subjects.push({ name: name, hours: hours, weight: weight });
+    $('name').value = ''; save(); renderList();
+  };
+  $('build').onclick = function () {
+    state.daily = Math.max(0.5, parseFloat($('daily').value) || 4);
+    state.days = Math.max(1, parseInt($('days').value, 10) || 5);
+    save(); renderPlan();
+  };
+  $('clear').onclick = function () {
+    state = { subjects: [], daily: 4, days: 5 }; save(); renderList(); $('plan').innerHTML = '';
+  };
+  $('daily').value = state.daily; $('days').value = state.days;
+  renderList(); renderPlan();
+})();
+
+/*]]>*/</script>
+</body>
+</html>
