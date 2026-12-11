@@ -27,3 +27,6 @@ node -e 'const {buildPlan}=require("./app.js");console.log(buildPlan([{name:"ر�
 
 ## الترخيص
 استخدام شخصي وتجاري حر. من VIZORA — volex131@gmail.com
+
+## النسخة على بلوجر
+https://vizora-study-planner.blogspot.com/
